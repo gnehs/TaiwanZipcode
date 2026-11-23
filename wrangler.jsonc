@@ -14,5 +14,9 @@
     "run_worker_first": ["/a/*", "/en/a/*", "/og/*", "/*.md", "/llms.txt", "/en/llms.txt"]
   },
   "routes": [{ "pattern": "zipcode.gnehs.net", "custom_domain": true }],
-  "observability": { "enabled": true }
+  // Workers Free writes 200,000 log events a day for the whole account. This
+  // Worker runs about 330,000 times on a busy day and ntut-course-web, logged
+  // in full, about 40,000, so logging 45% of requests here keeps the account
+  // just under the limit.
+  "observability": { "enabled": true, "head_sampling_rate": 0.45 }
 }
