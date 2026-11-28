@@ -63,6 +63,14 @@ test('AI crawlers still read cities, districts, roads, lanes and the text for ag
   }
 });
 
+test('Chinese AI crawlers read nothing', () => {
+  for (const agent of ['Bytespider', 'PetalBot']) {
+    for (const path of ['/', '/a/臺北市', '/a/100/重慶南路一段', '/llms.txt']) {
+      assert.equal(allowed(robots, agent, path), false, `${agent} ${path}`);
+    }
+  }
+});
+
 test('search engines and other readers keep the whole site', () => {
   assert.equal(allowed(robots, 'Googlebot', '/a/100/重慶南路一段69號'), true);
   assert.equal(allowed(robots, 'ChatGPT-User', '/a/100/重慶南路一段69號'), true);

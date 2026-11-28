@@ -14,7 +14,6 @@ const AI_CRAWLERS = [
   'GoogleOther',
   'Applebot-Extended',
   'CCBot',
-  'Bytespider',
   'Amazonbot',
   'meta-externalagent',
   'DuckAssistBot',
@@ -29,9 +28,17 @@ const AI_CRAWLERS = [
 // Lanes are a few percent of the pages; houses are nearly all of them.
 const HOUSE_ENDINGS = ['', '.md', '.json'].map((extension) => `${encodeURIComponent('號')}${extension}$`);
 
-/** robots.txt: everything open, except house pages to AI crawlers. */
+// Chinese AI crawlers read nothing: ByteDance's trains Doubao, and Huawei's
+// feeds Petal's AI search. Bytespider is known to ignore robots.txt, so this
+// only stops it if it ever starts listening; the firewall has to do the rest.
+const BLOCKED_CRAWLERS = ['Bytespider', 'PetalBot'];
+
+/** robots.txt: everything open, except house pages to AI crawlers and the whole site to Chinese ones. */
 export function robotsText(origin) {
   return [
+    ...BLOCKED_CRAWLERS.map((agent) => `User-agent: ${agent}`),
+    'Disallow: /',
+    '',
     ...AI_CRAWLERS.map((agent) => `User-agent: ${agent}`),
     ...['/a/', '/en/a/'].flatMap((prefix) => HOUSE_ENDINGS.map((ending) => `Disallow: ${prefix}*${ending}`)),
     '',
