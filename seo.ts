@@ -21,6 +21,7 @@ import {
 import { createAddressUrls } from "./src/utils/addressUrls.js"
 import { htmlToMarkdown } from "./src/utils/htmlToMarkdown.js"
 import { writePageHead } from "./src/utils/pageHead.js"
+import { robotsText } from "./src/utils/robotsText.js"
 import { decodeZipcodeData } from "./src/utils/zipcodeCodec.js"
 
 // A sitemap file holds at most 50,000 URLs.
@@ -166,7 +167,7 @@ export function seoFiles(): Plugin {
         this.emitFile({
           type: "asset",
           fileName: "robots.txt",
-          source: `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`,
+          source: robotsText(SITE_ORIGIN),
         })
       },
     },
