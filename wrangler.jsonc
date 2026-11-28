@@ -15,9 +15,8 @@
   },
   "routes": [{ "pattern": "zipcode.gnehs.net", "custom_domain": true }],
   // Workers Free writes 200,000 log events a day for the whole account. This
-  // Worker runs about 330,000 times on a busy day, most of them AI crawlers
-  // that also write an agent-read log, and ntut-course-web, logged in full,
-  // writes about 40,000, so logging 25% of requests here keeps the account
-  // just under the limit.
+  // Worker runs about 330,000 times on a busy day, most of them AI crawlers,
+  // and ntut-course-web, logged in full, writes about 40,000, so logging 25%
+  // of requests here keeps the account under the limit.
   "observability": { "enabled": true, "head_sampling_rate": 0.25 }
 }

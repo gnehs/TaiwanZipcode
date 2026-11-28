@@ -84,7 +84,6 @@ export default {
       logRead(request, url.pathname, "md")
       return textResponse(page.markdown(), "text/markdown", meta.path, { Vary: "Accept" })
     }
-    if (agentName(request)) logRead(request, url.pathname, "html")
 
     const app = await env.ASSETS.fetch(new URL(localePath(locale, "/"), url))
     const headers = new Headers(app.headers)
@@ -133,7 +132,7 @@ const agentName = (request: Request) => request.headers.get("User-Agent")?.match
 
 // Reads of the text meant for agents never reach page analytics, so each is
 // logged for Workers Logs: what was read, in which form, and by whom.
-function logRead(request: Request, path: string, format: Format | "llms" | "html") {
+function logRead(request: Request, path: string, format: Format | "llms") {
   console.log({
     event: "agent-read",
     format,
