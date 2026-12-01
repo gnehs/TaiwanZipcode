@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import https from 'node:https';
 import tls from 'node:tls';
+import { gunzipSync } from 'node:zlib';
 
 import { dataDateOf, rocDateOf } from './dataDate.mjs';
 import { SOURCES } from './sources.mjs';
@@ -166,7 +167,7 @@ const manifest = [];
 for (const { county, format = 'csv', tls: tlsOptions, ...source } of SOURCES) {
   if (source.manual) {
     const file = `${county}-0.csv`;
-    await fs.copyFile(new URL(source.manual, import.meta.url), new URL(file, TEMP));
+    await fs.writeFile(new URL(file, TEMP), gunzipSync(await fs.readFile(new URL(source.manual, import.meta.url))));
     console.log(`${county}: ${source.manual}`);
     manifest.push({ county, format, files: [file], date: { date: source.date, kind: 'data' } });
     continue;

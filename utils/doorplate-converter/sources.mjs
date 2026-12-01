@@ -18,7 +18,10 @@ export const SOURCES = [
     driveIndex: 'https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=7090c8eb-fcc7-4cb8-8d0e-843f0654ad95',
   },
   { county: '臺南市', dataset: 120044 },
-  { county: '高雄市', search: '高雄市門牌坐標資料', title: /^高雄市(\d+)年門牌坐標資料-TWD97$/u },
+  // Its file server (data.kcg.gov.tw) refuses connections from outside Taiwan,
+  // GitHub's runners included. Downloaded 2026-12-02 from the dataset titled
+  // 高雄市115年門牌坐標資料-TWD97 (115年6月門牌坐標資料).
+  { county: '高雄市', manual: './manual/高雄市.csv.gz', date: '115-6' },
   { county: '基隆市', page: 'https://www.klcg.gov.tw/tw/civil/2209-292163.html', format: 'no-place-csv' },
   { county: '新竹市', dataset: 157547, format: 'address-csv' },
   { county: '新竹縣', dataset: 172380 },
@@ -29,7 +32,7 @@ export const SOURCES = [
   },
   { county: '彰化縣', dataset: 170727 },
   // Downloaded 2026-11-04 from dataset 166201 (資料日期 1140505).
-  { county: '雲林縣', manual: './manual/雲林縣.csv', date: '114-5-5' },
+  { county: '雲林縣', manual: './manual/雲林縣.csv.gz', date: '114-5-5' },
   { county: '嘉義市', dataset: 179401 },
   // Its server's TLS 1.2 Diffie-Hellman key is too small for OpenSSL; ECDHE is fine.
   {

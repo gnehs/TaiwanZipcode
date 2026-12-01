@@ -1,6 +1,7 @@
 // Turns the downloaded county CSVs into one doorplate file per district.
 import fs from 'node:fs/promises';
 
+import { parseCsv } from './csv.mjs';
 import { decodeZipcodeData } from '../../src/utils/zipcodeCodec.js';
 import {
   compareDoorNumbers,
@@ -14,47 +15,19 @@ const RESULT = new URL('./result/doorplates/', import.meta.url);
 // Below this share of usable rows, a county's export has changed shape.
 const MINIMUM_KEPT = 0.85;
 
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    if (quoted) {
-      if (char === '"' && text[index + 1] === '"') {
-        field += '"';
-        index += 1;
-      } else if (char === '"') quoted = false;
-      else field += char;
-    } else if (char === '"') quoted = true;
-    else if (char === ',') {
-      row.push(field);
-      field = '';
-    } else if (char === '\n' || char === '\r') {
-      if (char === '\r' && text[index + 1] === '\n') index += 1;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-    } else field += char;
-  }
-  if (field || row.length) rows.push([...row, field]);
-  return rows;
-}
-
 // Each format read into { areaCode, street, place, lane, alley, number }.
 const READERS = {
   csv: (text) => parseCsv(text).slice(1).map(([, areaCode, , , street, place, lane, alley, number]) => (
     { areaCode, street, place, lane, alley, number }
   )),
+  // Kinmen has named the fields in Chinese and, since late 2026, in English.
   json: (text) => JSON.parse(text).map((row) => ({
-    areaCode: row['鄉鎮市區代碼'],
-    street: row['街路段'],
-    place: row['地區'],
-    lane: row['巷'],
-    alley: row['弄'],
-    number: row['號'],
+    areaCode: row['鄉鎮市區代碼'] ?? row.TownCode,
+    street: row['街路段'] ?? row.Road,
+    place: row['地區'] ?? row.Area,
+    lane: row['巷'] ?? row.Lane,
+    alley: row['弄'] ?? row.Alley,
+    number: row['號'] ?? row.HouseNumber,
   })),
   // Keelung names the district instead of coding it, and has no 地區 column.
   'no-place-csv': (text) => parseCsv(text).slice(1).map(([, areaCode, , , street, lane, alley, number]) => (

@@ -38,12 +38,18 @@ DH 金鑰過短，改用 ECDHE 連線。`build.mjs` 讀取 `src/assets/zipcode.t
 臺北市、新北市、桃園市、臺中市、臺南市、高雄市、基隆市、新竹市、新竹縣、苗栗縣、
 彰化縣、雲林縣、嘉義市、嘉義縣、屏東縣、臺東縣、花蓮縣、澎湖縣、金門縣。
 
-雲林縣的伺服器拒絕自動下載，資料由人工下載後以 `manual.mjs` 轉成只含必要欄位的
-`manual/雲林縣.csv` 並提交，Action 不會自動更新。要更新時，從政府資料開放平臺
-下載該縣的 JSON 檔，再執行：
+雲林縣的伺服器拒絕自動下載，高雄市的檔案伺服器（data.kcg.gov.tw）則拒絕來自
+臺灣以外的連線，GitHub Action 的執行環境也連不上。這兩個縣市的資料由人工下載後以
+`manual.mjs` 轉成只含必要欄位、以 gzip 壓縮的 `manual/<縣市>.csv.gz` 並提交，
+Action 不會自動更新。要更新時，從政府資料開放平臺下載該縣市的 JSON 或 CSV 檔，
+再執行並更新 `sources.mjs` 中的資料日期：
 
 ```bash
 node manual.mjs 雲林縣 a.json b.json c.json
+```
+
+```bash
+node manual.mjs 高雄市 高雄市門牌坐標資料.csv
 ```
 
 基隆市的資料放在市府網站的民政處頁面，轉換器從頁面上的 CSV 連結下載。
