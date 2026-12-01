@@ -30,6 +30,7 @@ export const SOURCES = [
   { county: '彰化縣', dataset: 170727 },
   // Downloaded 2026-11-04 from dataset 166201 (資料日期 1140505).
   { county: '雲林縣', manual: './manual/雲林縣.csv', date: '114-5-5' },
+  { county: '嘉義市', dataset: 179401 },
   // Its server's TLS 1.2 Diffie-Hellman key is too small for OpenSSL; ECDHE is fine.
   {
     county: '嘉義縣',
