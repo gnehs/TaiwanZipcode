@@ -9,13 +9,16 @@ import { SOURCES } from './sources.mjs';
 
 const TEMP = new URL('./temp/', import.meta.url);
 const TIMEOUT_MS = 600_000;
+// A server that drops connections from abroad would otherwise hold each
+// attempt for the system's two-minute connect timeout.
+const CONNECT_TIMEOUT_MS = 30_000;
 const MINIMUM_ROWS = 10_000;
 const HEADERS = { 'user-agent': 'TaiwanZipcode doorplate updater' };
 // Some county servers send no intermediate certificate, or stop short of a
 // root Node trusts; TWCA's public intermediates complete their chains, so
 // every download is still verified.
 const CA = [...tls.rootCertificates, await fs.readFile(new URL('./twca.pem', import.meta.url), 'utf8')];
-const FORMATS = { csv: 'CSV', json: 'JSON', 'address-csv': 'CSV' };
+const FORMATS = { csv: 'CSV', json: 'JSON' };
 
 async function fetchWithRetry(url, options = {}, attempts = 4) {
   let lastError;
@@ -137,6 +140,12 @@ function get(url, options, redirects = 5) {
       response.on('end', () => resolve({ body: Buffer.concat(chunks), headers }));
       response.on('error', reject);
     });
+    request.on('socket', (socket) => {
+      if (!socket.connecting) return;
+      const timer = setTimeout(() => request.destroy(new Error('connect timed out')), CONNECT_TIMEOUT_MS);
+      socket.once('secureConnect', () => clearTimeout(timer));
+      socket.once('close', () => clearTimeout(timer));
+    });
     request.on('timeout', () => request.destroy(new Error('timed out')));
     request.on('error', reject);
   });
@@ -162,15 +171,13 @@ function decode(bytes) {
   }
 }
 
-await fs.mkdir(TEMP, { recursive: true });
-const manifest = [];
-for (const { county, format = 'csv', tls: tlsOptions, ...source } of SOURCES) {
+async function fetchCounty({ county, format = 'csv', tls: tlsOptions, ...source }) {
   if (source.manual) {
     const file = `${county}-0.csv`;
     await fs.writeFile(new URL(file, TEMP), gunzipSync(await fs.readFile(new URL(source.manual, import.meta.url))));
     console.log(`${county}: ${source.manual}`);
-    manifest.push({ county, format, files: [file], date: { date: source.date, kind: 'data' } });
-    continue;
+    const date = source.date ? { date: source.date, kind: 'data' } : { date: source.updated, kind: 'updated' };
+    return { county, format, files: [file], date };
   }
   const dataset = source.page ?? source.driveIndex ?? source.dataset ?? await findDataset(source);
   const { title, updated, resources } = source.page
@@ -201,6 +208,19 @@ for (const { county, format = 'csv', tls: tlsOptions, ...source } of SOURCES) {
     rows += count;
   }
   if (rows < MINIMUM_ROWS) throw new Error(`${county}: only ${rows} rows`);
-  manifest.push({ county, format, dataset, files, rows, date });
+  return { county, format, dataset, files, rows, date };
+}
+
+await fs.mkdir(TEMP, { recursive: true });
+// A county whose download fails keeps its last build; build.mjs carries it
+// over, and the Action fails after committing the rest so it gets looked at.
+const manifest = [];
+for (const source of SOURCES) {
+  try {
+    manifest.push(await fetchCounty(source));
+  } catch (error) {
+    console.error(`${source.county}: kept the last build, since ${error.message}`);
+    manifest.push({ county: source.county, failed: error.message });
+  }
 }
 await fs.writeFile(new URL('manifest.json', TEMP), `${JSON.stringify(manifest, null, 2)}\n`);

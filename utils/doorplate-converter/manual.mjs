@@ -1,7 +1,8 @@
 // Packs a county's doorplate files, downloaded by hand from a server that
 // refuses automated downloads, into ./manual/<county>.csv.gz. Only the columns
 // build.mjs reads are kept, gzipped so the file stays small enough to commit.
-// The files may be the MOI's JSON or its CSV layout.
+// The files may be the MOI's JSON or its CSV layout, or a CSV with the whole
+// address in one 地址 column (Hsinchu City), which is split here.
 //
 //   node manual.mjs 雲林縣 ~/Downloads/a.json ~/Downloads/b.json
 import fs from 'node:fs/promises';
@@ -14,13 +15,26 @@ if (!county || !files.length) throw new Error('Usage: node manual.mjs <county> <
 
 const FIELDS = ['省市縣市代碼', '鄉鎮市區代碼', '街路段', '地區', '巷', '弄', '號'];
 
+function splitAddress(address = '') {
+  const match = address.normalize('NFKC').match(/^(.*?)(\d+巷)?(\d+弄)?(\d+(?:之\d+)?號.*)$/u);
+  return match
+    ? { 街路段: match[1], 巷: match[2], 弄: match[3], 號: match[4] }
+    : { 街路段: address };
+}
+
 function readRows(file, text) {
   if (!file.toLowerCase().endsWith('.csv')) {
     return JSON.parse(text).map((row) => ({ ...row, 街路段: row['街_路段'] ?? row['街路段'] }));
   }
-  const [header, ...rows] = parseCsv(text.replace(/^﻿/u, '')).filter((row) => row.some(Boolean));
-  for (const field of FIELDS) if (!header.includes(field)) throw new Error(`${file} has no ${field} column`);
-  return rows.map((row) => Object.fromEntries(header.map((name, index) => [name, row[index]])));
+  const [header, ...rows] = parseCsv(text.replace(/^\uFEFF/u, '')).filter((row) => row.some(Boolean));
+  const byAddress = header.includes('地址') && !header.includes('街路段');
+  for (const field of byAddress ? ['省市縣市代碼', '鄉鎮市區代碼', '地址'] : FIELDS) {
+    if (!header.includes(field)) throw new Error(`${file} has no ${field} column`);
+  }
+  return rows.map((row) => {
+    const fields = Object.fromEntries(header.map((name, index) => [name, row[index]]));
+    return byAddress ? { ...fields, ...splitAddress(fields['地址']) } : fields;
+  });
 }
 
 const quote = (value) => (/[",\n]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value);

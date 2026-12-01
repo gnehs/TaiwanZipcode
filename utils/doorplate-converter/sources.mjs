@@ -3,10 +3,11 @@
 // its title; the newest period wins.
 //
 // format: 'csv' is the MOI's eleven-column layout, 'json' the same fields as
-// objects, 'no-place-csv' the CSV layout without its 地區 column, and
-// 'address-csv' a layout with the whole address in one column.
+// objects, and 'no-place-csv' the CSV layout without its 地區 column.
 // A county whose server refuses automated downloads is packed by hand with
 // manual.mjs and read from ./manual; it is only as new as its last packing.
+// Its date is the data's own (date) or, when the county names none, its
+// upload (updated).
 export const SOURCES = [
   { county: '臺北市', dataset: 155472 },
   { county: '新北市', dataset: 168887 },
@@ -23,7 +24,9 @@ export const SOURCES = [
   // 高雄市115年門牌坐標資料-TWD97 (115年6月門牌坐標資料).
   { county: '高雄市', manual: './manual/高雄市.csv.gz', date: '115-6' },
   { county: '基隆市', page: 'https://www.klcg.gov.tw/tw/civil/2209-292163.html', format: 'no-place-csv' },
-  { county: '新竹市', dataset: 157547, format: 'address-csv' },
+  // Its file server (odws.hccg.gov.tw) refuses connections from outside Taiwan.
+  // Downloaded 2026-12-02 from dataset 157547, uploaded 115-6-23.
+  { county: '新竹市', manual: './manual/新竹市.csv.gz', updated: '115-6-23' },
   { county: '新竹縣', dataset: 172380 },
   {
     county: '苗栗縣',

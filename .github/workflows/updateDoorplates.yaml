@@ -59,3 +59,13 @@ jobs:
         run: |
           sleep 180
           node scripts/indexnow.mjs HEAD^
+      # A county that could not be downloaded kept its last build above; fail
+      # the run so its source gets looked at.
+      - name: Report counties that could not be downloaded
+        run: |
+          node -e '
+            const manifest = require("./utils/doorplate-converter/temp/manifest.json");
+            const failed = manifest.filter((county) => county.failed);
+            for (const { county, failed: reason } of failed) console.log(`::error::${county}: ${reason}`);
+            process.exit(failed.length ? 1 : 0);
+          '
