@@ -13,8 +13,6 @@ import { parseCsv } from './csv.mjs';
 const [county, ...files] = process.argv.slice(2);
 if (!county || !files.length) throw new Error('Usage: node manual.mjs <county> <file.json|file.csv>...');
 
-const FIELDS = ['省市縣市代碼', '鄉鎮市區代碼', '街路段', '地區', '巷', '弄', '號'];
-
 function splitAddress(address = '') {
   const match = address.normalize('NFKC').match(/^(.*?)(\d+巷)?(\d+弄)?(\d+(?:之\d+)?號.*)$/u);
   return match
@@ -22,26 +20,38 @@ function splitAddress(address = '') {
     : { 街路段: address };
 }
 
+// Counties publish in UTF-8 or Big5.
+function decode(bytes) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^﻿/u, '');
+  } catch {
+    return new TextDecoder('big5').decode(bytes);
+  }
+}
+
 function readRows(file, text) {
   if (!file.toLowerCase().endsWith('.csv')) {
     return JSON.parse(text).map((row) => ({ ...row, 街路段: row['街_路段'] ?? row['街路段'] }));
   }
-  const [header, ...rows] = parseCsv(text.replace(/^\uFEFF/u, '')).filter((row) => row.some(Boolean));
-  const byAddress = header.includes('地址') && !header.includes('街路段');
-  for (const field of byAddress ? ['省市縣市代碼', '鄉鎮市區代碼', '地址'] : FIELDS) {
-    if (!header.includes(field)) throw new Error(`${file} has no ${field} column`);
+  // Counties name the MOI's columns differently (街或路段, 街、路段, 號樓), so
+  // they are read by position, as build.mjs does.
+  const [header, ...rows] = parseCsv(text).filter((row) => row.some(Boolean));
+  if (header[4] === '地址') {
+    return rows.map(([code, areaCode, , , address]) => (
+      { 省市縣市代碼: code, 鄉鎮市區代碼: areaCode, ...splitAddress(address) }
+    ));
   }
-  return rows.map((row) => {
-    const fields = Object.fromEntries(header.map((name, index) => [name, row[index]]));
-    return byAddress ? { ...fields, ...splitAddress(fields['地址']) } : fields;
-  });
+  if (header.length < 9) throw new Error(`${file} is not in the MOI's layout`);
+  return rows.map(([code, areaCode, , , street, place, lane, alley, number]) => (
+    { 省市縣市代碼: code, 鄉鎮市區代碼: areaCode, 街路段: street, 地區: place, 巷: lane, 弄: alley, 號: number }
+  ));
 }
 
 const quote = (value) => (/[",\n]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
 // The MOI layout, with coordinates left out.
 const lines = ['省市縣市代碼,鄉鎮市區代碼,村里,鄰,街路段,地區,巷,弄,號'];
 for (const file of files) {
-  for (const row of readRows(file, await fs.readFile(file, 'utf8'))) {
+  for (const row of readRows(file, decode(await fs.readFile(file)))) {
     lines.push([
       row['省市縣市代碼'],
       row['鄉鎮市區代碼'],

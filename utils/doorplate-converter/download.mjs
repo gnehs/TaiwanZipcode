@@ -121,13 +121,13 @@ async function linkedCsv(pageUrl) {
   };
 }
 
-function get(url, options, redirects = 5) {
+function get(url, redirects = 5) {
   return new Promise((resolve, reject) => {
-    const request = https.get(url, { ...options, ca: CA, headers: HEADERS, timeout: TIMEOUT_MS }, (response) => {
+    const request = https.get(url, { ca: CA, headers: HEADERS, timeout: TIMEOUT_MS }, (response) => {
       const { statusCode, headers } = response;
       if (statusCode >= 300 && statusCode < 400 && headers.location && redirects > 0) {
         response.resume();
-        resolve(get(new URL(headers.location, url).href, options, redirects - 1));
+        resolve(get(new URL(headers.location, url).href, redirects - 1));
         return;
       }
       if (statusCode !== 200) {
@@ -151,10 +151,10 @@ function get(url, options, redirects = 5) {
   });
 }
 
-async function download(url, options, attempts = 4) {
+async function download(url, attempts = 4) {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await get(url, options);
+      return await get(url);
     } catch (error) {
       console.warn(`  retry ${attempt}/${attempts}: ${error.message}`);
       if (attempt >= attempts) throw new Error(`Failed to download ${url}: ${error.message}`);
@@ -171,7 +171,7 @@ function decode(bytes) {
   }
 }
 
-async function fetchCounty({ county, format = 'csv', tls: tlsOptions, ...source }) {
+async function fetchCounty({ county, format = 'csv', ...source }) {
   if (source.manual) {
     const file = `${county}-0.csv`;
     await fs.writeFile(new URL(file, TEMP), gunzipSync(await fs.readFile(new URL(source.manual, import.meta.url))));
@@ -191,7 +191,7 @@ async function fetchCounty({ county, format = 'csv', tls: tlsOptions, ...source 
   for (const [index, resource] of resources.entries()) {
     const url = resource.resourceDownloadUrl.trim();
     console.log(`${county}: ${title} ${resource.resourceDescription ?? ''}`);
-    const { body, headers } = await download(url, tlsOptions);
+    const { body, headers } = await download(url);
     const text = decode(new Uint8Array(body));
     // A date the county wrote into the name says what the file holds; file
     // names in URLs are not trusted, since portals keep them across uploads.

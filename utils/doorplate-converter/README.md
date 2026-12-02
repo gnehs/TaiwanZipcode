@@ -14,10 +14,9 @@ node build.mjs
 
 `download.mjs` 依 [sources.mjs](./sources.mjs) 找出各縣市最新一期的檔案，
 轉成 UTF-8 存到 `./temp`。部分縣市伺服器沒有附上完整憑證鏈，下載時會補上
-[twca.pem](./twca.pem) 中的 TWCA 公開中繼憑證，憑證驗證不會關閉；嘉義縣伺服器的
-DH 金鑰過短，改用 ECDHE 連線。`build.mjs` 讀取 `src/assets/zipcode.txt` 的道路清單，
-以道路推回各區代碼所屬的行政區，輸出 `./result/doorplates/`。複製到
-`public/doorplates/` 後即由網站使用。
+[twca.pem](./twca.pem) 中的 TWCA 公開中繼憑證，憑證驗證不會關閉。`build.mjs`
+讀取 `src/assets/zipcode.txt` 的道路清單，以道路推回各區代碼所屬的行政區，輸出
+`./result/doorplates/`。複製到 `public/doorplates/` 後即由網站使用。
 
 每個區的檔案是「道路 → 巷弄 → 門牌號」：
 
@@ -38,12 +37,13 @@ DH 金鑰過短，改用 ECDHE 連線。`build.mjs` 讀取 `src/assets/zipcode.t
 臺北市、新北市、桃園市、臺中市、臺南市、高雄市、基隆市、新竹市、新竹縣、苗栗縣、
 彰化縣、雲林縣、嘉義市、嘉義縣、屏東縣、臺東縣、花蓮縣、澎湖縣、金門縣。
 
-雲林縣的伺服器拒絕自動下載，高雄市（data.kcg.gov.tw）與新竹市（odws.hccg.gov.tw）
-的檔案伺服器則拒絕來自臺灣以外的連線，GitHub Action 的執行環境也連不上。這些縣市的
-資料由人工下載後以 `manual.mjs` 轉成只含必要欄位、以 gzip 壓縮的
-`manual/<縣市>.csv.gz` 並提交，Action 不會自動更新。新竹市的檔案把整段地址放在
-同一欄，打包時會拆成路段、巷、弄與號。要更新時，從政府資料開放平臺下載該縣市的
-JSON 或 CSV 檔，再執行並更新 `sources.mjs` 中的日期：
+雲林縣的伺服器拒絕自動下載；高雄市、新竹市、新竹縣、嘉義縣、屏東縣、臺東縣與
+澎湖縣的檔案伺服器則拒絕來自臺灣以外的連線，GitHub Action 的執行環境也連不上。
+這些縣市的資料在臺灣下載後，以 `manual.mjs` 轉成只含必要欄位、以 gzip 壓縮的
+`manual/<縣市>.csv.gz` 並提交，Action 不會自動更新。CSV 依內政部欄位順序讀取，
+各縣市欄位名稱不同也無妨；新竹市的檔案把整段地址放在同一欄，打包時會拆成路段、
+巷、弄與號。要更新時，從政府資料開放平臺下載該縣市的 JSON 或 CSV 檔（UTF-8 或
+Big5 皆可），再執行並更新 `sources.mjs` 中的日期：
 
 ```bash
 node manual.mjs 雲林縣 a.json b.json c.json
