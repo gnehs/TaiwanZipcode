@@ -36,6 +36,7 @@ export const SOURCES = [
     title: /^苗栗縣迄(\d+)年(\d+)月(\d+)日門牌點位維護系統門牌座標資料$/u,
   },
   { county: '彰化縣', dataset: 170727 },
+  { county: '南投縣', dataset: 179397 },
   // Downloaded 2026-11-04 from dataset 166201 (資料日期 1140505).
   { county: '雲林縣', manual: './manual/雲林縣.csv.gz', date: '114-5-5' },
   { county: '嘉義市', dataset: 179401 },
